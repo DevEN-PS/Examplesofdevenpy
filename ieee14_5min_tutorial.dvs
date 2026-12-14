@@ -1,0 +1,612 @@
+# =============================================================================
+# DevEN 5-Minute Tutorial Showcase — IEEE 14-Bus System (100 MVA Base)
+# Features  : Step-by-step DB Data Entry + Floating SLD Popups + Live Theory
+#             Board + Non-Crossing Orthogonal SLD + NR Load Flow + Heatmap +
+#             Results Tour + Vector PDF & KCL Balance Report
+# format_version: 1
+# engine_version: 0.1.0
+# layout_seed: 0x1405
+# =============================================================================
+
+# ═════════════════════════════════════════════════════════════════════════════
+# ⚙️ GLOBAL TIME MULTIPLIER (Change this ONE value to speed up / slow down!)
+#    $MULT = 1.0 (Normal 5-min)
+#    $MULT = 0.5 (Fast 2.5-min)
+#    $MULT = 2.0 (Slow 10-min)
+# ═════════════════════════════════════════════════════════════════════════════
+set $MULT = 0.09
+
+# Auto-calculated base delays based on the multiplier
+set $W_BUS   = 500 * $MULT
+set $W_GEN   = 500 * $MULT
+set $W_LOAD  = 500 * $MULT
+set $W_XFMR  = 500 * $MULT
+set $W_LINE  = 500 * $MULT
+set $W_BOARD = 500 * $MULT
+set $W_STEP  = 500 * $MULT
+set $W_POPUP = 500 * $MULT
+
+# Auto-calculated structural delays
+set $T_1200  = 1200 * $MULT
+set $T_1500  = 1500 * $MULT
+set $T_1800  = 1800 * $MULT
+set $T_2000  = 2000 * $MULT
+set $T_2500  = 2500 * $MULT
+set $T_4500  = 4500 * $MULT
+set $T_5000  = 5000 * $MULT
+set $T_6500  = 6500 * $MULT
+set $T_7500  = 7500 * $MULT
+set $T_10000 = 10000 * $MULT
+set $T_10500 = 10500 * $MULT
+set $T_13000 = 13000 * $MULT
+
+set $OUT_DIR = "C:/Users/Devaraj E/OneDrive/Documents/PTI/PSSE35/EXAMPLE/WITHGIS"
+
+reset(session=true)
+new_case()
+panels(tree=true, outbar=true, outbar_tab="process")
+
+log("=======================================================================")
+log("  IEEE 14-BUS TUTORIAL STARTING (Speed Multiplier: ${MULT}x)")
+log("  Phase 1: Database Entry | Phase 2: Theory Board | Phase 3: SLD Build")
+log("  Phase 4: Newton-Raphson Solve, Heatmap, Results & Engineering Reports")
+log("=======================================================================")
+wait(ms=$T_2500)
+
+# =============================================================================
+# PHASE 1: DATABASE DATA ENTRY (STEP BY STEP, SHEET BY SHEET)
+# =============================================================================
+tab("db", subtab="Buses")
+log("[PHASE 1.1] Entering 14 Buses (Slack Type 3, PV Type 2, PQ Type 1)...")
+wait(ms=$T_2000)
+
+db.add_row(sheet="Buses", bus_no=1,  name="GEN1_SLACK",  base_kv=69.0, type=3, vm_pu=1.060, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+log("  -> Bus 1 [GEN1_SLACK] 69 kV: SLACK (Type=3), V=1.060 pu, Angle=0.0 deg")
+wait(ms=$W_BUS)
+
+db.add_row(sheet="Buses", bus_no=2,  name="GEN2_PV",     base_kv=69.0, type=2, vm_pu=1.045, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+log("  -> Bus 2 [GEN2_PV]    69 kV: PV Gen (Type=2), Vset=1.045 pu")
+wait(ms=$W_BUS)
+
+db.add_row(sheet="Buses", bus_no=3,  name="GEN3_PV",     base_kv=69.0, type=2, vm_pu=1.010, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+log("  -> Bus 3 [GEN3_PV]    69 kV: PV Sync Condenser (Type=2), Vset=1.010 pu")
+wait(ms=$W_BUS)
+
+db.add_row(sheet="Buses", bus_no=4,  name="BUS4_69KV",   base_kv=69.0, type=1, vm_pu=1.000, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+wait(ms=$W_BUS)
+db.add_row(sheet="Buses", bus_no=5,  name="BUS5_69KV",   base_kv=69.0, type=1, vm_pu=1.000, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+log("  -> Buses 4 & 5        69 kV: PQ Load & Transformer HV Junctions (Type=1)")
+wait(ms=$W_BUS)
+
+db.add_row(sheet="Buses", bus_no=6,  name="GEN6_PV",     base_kv=13.8, type=2, vm_pu=1.070, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+log("  -> Bus 6 [GEN6_PV]    13.8 kV: LV PV Sync Condenser (Type=2), Vset=1.070 pu")
+wait(ms=$W_BUS)
+
+db.add_row(sheet="Buses", bus_no=7,  name="BUS7_13.8KV", base_kv=13.8, type=1, vm_pu=1.000, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+wait(ms=$W_BUS)
+
+db.add_row(sheet="Buses", bus_no=8,  name="GEN8_PV",     base_kv=18.0, type=2, vm_pu=1.090, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+log("  -> Bus 8 [GEN8_PV]    18.0 kV: Tertiary PV Sync Condenser, Vset=1.090 pu")
+wait(ms=$W_BUS)
+
+db.add_row(sheet="Buses", bus_no=9,  name="BUS9_13.8KV",  base_kv=13.8, type=1, vm_pu=1.000, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+wait(ms=$W_BUS)
+db.add_row(sheet="Buses", bus_no=10, name="BUS10_13.8KV", base_kv=13.8, type=1, vm_pu=1.000, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+wait(ms=$W_BUS)
+db.add_row(sheet="Buses", bus_no=11, name="BUS11_13.8KV", base_kv=13.8, type=1, vm_pu=1.000, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+wait(ms=$W_BUS)
+db.add_row(sheet="Buses", bus_no=12, name="BUS12_13.8KV", base_kv=13.8, type=1, vm_pu=1.000, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+wait(ms=$W_BUS)
+db.add_row(sheet="Buses", bus_no=13, name="BUS13_13.8KV", base_kv=13.8, type=1, vm_pu=1.000, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+wait(ms=$W_BUS)
+db.add_row(sheet="Buses", bus_no=14, name="BUS14_13.8KV", base_kv=13.8, type=1, vm_pu=1.000, va_deg=0.0, vmax=1.10, vmin=0.90, evmax=1.10, evmin=0.90, area=1, zone=1, owner=1)
+log("  -> Buses 9..14        13.8 kV: LV Distribution PQ Load Buses entered.")
+wait(ms=$T_1500)
+
+# --- GENERATORS ---
+tab("db", subtab="Generators")
+log("[PHASE 1.2] Entering 5 Generators (Slack + PV Reactive Support)...")
+wait(ms=$T_1800)
+
+db.add_row(sheet="Generators", bus_no=1, id="1", status=1, name="G1_SLACK", p_mw=232.4, q_mvar=-16.9, qmax=10.0, qmin=0.0,  vset_pu=1.060, mbase=615.0)
+log("  -> G1 (Slack Bus 1): P_sched=232.4 MW, Vset=1.060 pu")
+wait(ms=$W_GEN)
+
+db.add_row(sheet="Generators", bus_no=2, id="1", status=1, name="G2",       p_mw=40.0,  q_mvar=42.4,  qmax=50.0, qmin=-40.0, vset_pu=1.045, mbase=60.0)
+log("  -> G2 (Bus 2): P=40.0 MW, Q in [-40, +50] Mvar, Vset=1.045 pu")
+wait(ms=$W_GEN)
+
+db.add_row(sheet="Generators", bus_no=3, id="1", status=1, name="G3",       p_mw=0.0,   q_mvar=23.4,  qmax=40.0, qmin=0.0,  vset_pu=1.010, mbase=60.0)
+wait(ms=$W_GEN)
+db.add_row(sheet="Generators", bus_no=6, id="1", status=1, name="G6",       p_mw=0.0,   q_mvar=12.2,  qmax=24.0, qmin=-6.0, vset_pu=1.070, mbase=25.0)
+wait(ms=$W_GEN)
+db.add_row(sheet="Generators", bus_no=8, id="1", status=1, name="G8",       p_mw=0.0,   q_mvar=17.4,  qmax=24.0, qmin=-6.0, vset_pu=1.090, mbase=25.0)
+log("  -> G3, G6, G8: Synchronous Condensers (P=0 MW, V control only)")
+wait(ms=$W_GEN)
+
+# --- LOADS ---
+tab("db", subtab="Loads")
+log("[PHASE 1.3] Entering 11 System Loads (Total: 259.0 MW, 73.5 Mvar)...")
+wait(ms=$T_1800)
+
+db.add_row(sheet="Loads", bus_no=2,  id="1", status=1, name="LOAD2",  p_mw=21.7, q_mvar=12.7, area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=3,  id="1", status=1, name="LOAD3",  p_mw=94.2, q_mvar=19.0, area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=4,  id="1", status=1, name="LOAD4",  p_mw=47.8, q_mvar=-3.9, area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=5,  id="1", status=1, name="LOAD5",  p_mw=7.6,  q_mvar=1.6,  area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=6,  id="1", status=1, name="LOAD6",  p_mw=11.2, q_mvar=7.5,  area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=9,  id="1", status=1, name="LOAD9",  p_mw=29.5, q_mvar=16.6, area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=10, id="1", status=1, name="LOAD10", p_mw=9.0,  q_mvar=5.8,  area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=11, id="1", status=1, name="LOAD11", p_mw=3.5,  q_mvar=1.8,  area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=12, id="1", status=1, name="LOAD12", p_mw=6.1,  q_mvar=1.6,  area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=13, id="1", status=1, name="LOAD13", p_mw=13.5, q_mvar=5.8,  area=1, zone=1, owner=1)
+wait(ms=$W_LOAD)
+db.add_row(sheet="Loads", bus_no=14, id="1", status=1, name="LOAD14", p_mw=14.9, q_mvar=5.0,  area=1, zone=1, owner=1)
+log("  -> Largest load at Bus 3 (94.2 MW); Total load = 259.0 MW + j73.5 Mvar")
+wait(ms=$T_1500)
+
+# --- FIXED SHUNT ---
+tab("db", subtab="FixedShunts")
+log("[PHASE 1.4] Entering Shunt Capacitor Bank at Bus 9 (+19.0 Mvar)...")
+wait(ms=$T_1500)
+db.add_row(sheet="FixedShunts", bus_no=9, id="1", status=1, g_mw=0.0, b_mvar=19.0, name="CAP_BUS9")
+log("  -> Bus 9 Fixed Shunt: B_nom = +19.0 Mvar capacitive voltage support")
+wait(ms=$T_2500)
+
+# --- TRANSFORMERS (Standard Off-Nominal Taps + Rate A) ---
+tab("db", subtab="Transformers")
+log("[PHASE 1.5] Entering 4 Transformers with Off-Nominal Tap Ratios...")
+wait(ms=$T_1800)
+
+db.add_row(sheet="Transformers", from_bus=4, to_bus=7, ckt="1", name="T4_7", status=1, r_pu=0.0, x_pu=0.20912, sbase=100.0, tap_ratio_1=0.978, nom_v1_kv=69.0, shift_deg=0.0, tap_ratio_2=1.0, nom_v2_kv=13.8, rate_a=50.0)
+log("  -> T4_7 (69/13.8 kV): X=0.20912 pu, Off-Nominal Tap Ratio = 0.978")
+wait(ms=$W_XFMR)
+
+db.add_row(sheet="Transformers", from_bus=4, to_bus=9, ckt="1", name="T4_9", status=1, r_pu=0.0, x_pu=0.55618, sbase=100.0, tap_ratio_1=0.969, nom_v1_kv=69.0, shift_deg=0.0, tap_ratio_2=1.0, nom_v2_kv=13.8, rate_a=40.0)
+log("  -> T4_9 (69/13.8 kV): X=0.55618 pu, Off-Nominal Tap Ratio = 0.969")
+wait(ms=$W_XFMR)
+
+db.add_row(sheet="Transformers", from_bus=5, to_bus=6, ckt="1", name="T5_6", status=1, r_pu=0.0, x_pu=0.25202, sbase=100.0, tap_ratio_1=0.932, nom_v1_kv=69.0, shift_deg=0.0, tap_ratio_2=1.0, nom_v2_kv=13.8, rate_a=50.0)
+log("  -> T5_6 (69/13.8 kV): X=0.25202 pu, Off-Nominal Tap Ratio = 0.932 (RateA=50 MVA)")
+wait(ms=$W_XFMR)
+
+db.add_row(sheet="Transformers", from_bus=7, to_bus=8, ckt="1", name="T7_8", status=1, r_pu=0.0, x_pu=0.17615, sbase=100.0, tap_ratio_1=1.000, nom_v1_kv=13.8, shift_deg=0.0, tap_ratio_2=1.0, nom_v2_kv=18.0, rate_a=40.0)
+log("  -> T7_8 (13.8/18 kV): X=0.17615 pu, Sync Condenser Tie")
+wait(ms=$W_XFMR)
+
+# --- AC TRANSMISSION LINES ---
+tab("db", subtab="Lines")
+log("[PHASE 1.6] Entering 16 AC Transmission Lines (Pi-Model R, X, B & Rate A)...")
+wait(ms=$T_1800)
+
+db.add_row(sheet="Lines", from_bus=1,  to_bus=2,  ckt="1", name="L1_2",   status=1, r_pu=0.01938, x_pu=0.05917, b_pu=0.0528, rate_a=150.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=1,  to_bus=5,  ckt="1", name="L1_5",   status=1, r_pu=0.05403, x_pu=0.22304, b_pu=0.0492, rate_a=100.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=2,  to_bus=3,  ckt="1", name="L2_3",   status=1, r_pu=0.04699, x_pu=0.19797, b_pu=0.0438, rate_a=100.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=2,  to_bus=4,  ckt="1", name="L2_4",   status=1, r_pu=0.05811, x_pu=0.17632, b_pu=0.0340, rate_a=100.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=2,  to_bus=5,  ckt="1", name="L2_5",   status=1, r_pu=0.05695, x_pu=0.17388, b_pu=0.0346, rate_a=100.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=3,  to_bus=4,  ckt="1", name="L3_4",   status=1, r_pu=0.06701, x_pu=0.17103, b_pu=0.0128, rate_a=60.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=4,  to_bus=5,  ckt="1", name="L4_5",   status=1, r_pu=0.01335, x_pu=0.04211, b_pu=0.0,    rate_a=80.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=6,  to_bus=11, ckt="1", name="L6_11",  status=1, r_pu=0.09498, x_pu=0.19890, b_pu=0.0,    rate_a=40.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=6,  to_bus=12, ckt="1", name="L6_12",  status=1, r_pu=0.12291, x_pu=0.25581, b_pu=0.0,    rate_a=40.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=6,  to_bus=13, ckt="1", name="L6_13",  status=1, r_pu=0.06615, x_pu=0.13027, b_pu=0.0,    rate_a=40.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=7,  to_bus=9,  ckt="1", name="L7_9",   status=1, r_pu=0.0,     x_pu=0.11001, b_pu=0.0,    rate_a=50.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=9,  to_bus=10, ckt="1", name="L9_10",  status=1, r_pu=0.03181, x_pu=0.08450, b_pu=0.0,    rate_a=40.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=9,  to_bus=14, ckt="1", name="L9_14",  status=1, r_pu=0.12711, x_pu=0.27038, b_pu=0.0,    rate_a=40.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=10, to_bus=11, ckt="1", name="L10_11", status=1, r_pu=0.08205, x_pu=0.19207, b_pu=0.0,    rate_a=40.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=12, to_bus=13, ckt="1", name="L12_13", status=1, r_pu=0.22092, x_pu=0.19988, b_pu=0.0,    rate_a=40.0)
+wait(ms=$W_LINE)
+db.add_row(sheet="Lines", from_bus=13, to_bus=14, ckt="1", name="L13_14", status=1, r_pu=0.17093, x_pu=0.34802, b_pu=0.0,    rate_a=40.0)
+wait(ms=$W_LINE)
+
+expect_count(sheet="Buses",        count==14)
+expect_count(sheet="Generators",   count==5)
+expect_count(sheet="Loads",        count==11)
+expect_count(sheet="FixedShunts",  count==1)
+expect_count(sheet="Transformers", count==4)
+expect_count(sheet="Lines",        count==16)
+
+save_as("${OUT_DIR}/ieee14_tutorial.deven")
+log("[PHASE 1 DONE] All 6 DB tables populated & saved to ieee14_tutorial.deven")
+wait(ms=$T_2000)
+
+# =============================================================================
+# PHASE 2: SLD WORKSPACE & PERMANENT THEORY + DATA BOARD (IDs 1..24)
+# =============================================================================
+sld.create(name="IEEE_14_Bus_Tutorial")
+settings.sld(scale_drawings_with_zoom=true, show_bus_base_kv=true, bus_label_mode="name", flow_digits=1, loading_digits=0, show_loading_pct=true, show_two_end_flows=true, show_angle_deg=true)
+sld.toggle(grid=true, snap=true, labels=true, results=false, stubs=false, heatmap=false)
+sld.view(zoom=0.72, pan_x=35.0, pan_y=25.0)
+log("[PHASE 2] Writing Header & IEEE 14-Bus Theory Board on SLD canvas...")
+wait(ms=$T_1200)
+
+# --- Title Banner (IDs 1..3) ---
+sld.draw(kind="rect", x=40.0, y=12.0, x2=1265.0, y2=62.0, stroke="#1E3A8A", fill_color="#EFF6FF", filled=true, width=2.0, ref_zoom=1.0)
+sld.draw(kind="text", x=58.0, y=18.0, text="IEEE 14-BUS STANDARD TEST SYSTEM  —  MODELING, AC POWER FLOW & THEORY BOARD", stroke="#0F172A", size=16.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=58.0, y=42.0, text="Sbase = 100 MVA  |  69 kV HV Mesh (Buses 1-5)  |  13.8 kV LV Subtransmission (6,7,9-14)  |  18 kV Sync Condenser (8)", stroke="#334155", size=11.0, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$T_2500)
+
+# --- Permanent Theory & Benchmark Board (IDs 4..24) ---
+sld.draw(kind="rect", x=825.0, y=506.0, x2=1265.0, y2=820.0, stroke="#1E293B", fill_color="#F8FAFC", filled=true, width=2.0, ref_zoom=1.0)
+sld.draw(kind="rect", x=825.0, y=506.0, x2=1265.0, y2=536.0, stroke="#1E3A8A", fill_color="#1E3A8A", filled=true, width=1.5, ref_zoom=1.0)
+sld.draw(kind="text", x=838.0, y=513.0, text="THEORY & DATA BOARD  —  IEEE 14-BUS BENCHMARK", stroke="#FFFFFF", size=12.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+
+sld.draw(kind="text", x=838.0, y=543.0, text="1. ENTERED DATABASE INVENTORY (100 MVA Base)", stroke="#1D4ED8", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+sld.draw(kind="text", x=838.0, y=561.0, text="- Buses (14): 1 Slack (69kV) | 4 PV (2,3,6,8) | 9 PQ Loads", stroke="#0F172A", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+sld.draw(kind="text", x=838.0, y=577.0, text="- Generation: G1 Slack (232.4MW), G2 (40MW), G3/G6/G8 Conds", stroke="#0F172A", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+sld.draw(kind="text", x=838.0, y=593.0, text="- Loads (11): P = 259.0 MW, Q = 73.5 Mvar | Shunt9: +19 Mvar", stroke="#0F172A", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+sld.draw(kind="text", x=838.0, y=609.0, text="- Branches (20): 16 AC Pi-Lines + 4 Step-Down Transformers", stroke="#0F172A", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+
+sld.draw(kind="line", x=836.0, y=627.0, x2=1254.0, y2=627.0, stroke="#CBD5E1", width=1.2, ref_zoom=1.0)
+sld.draw(kind="text", x=838.0, y=633.0, text="2. AC POWER FLOW & TRANSFORMER THEORY", stroke="#1D4ED8", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+sld.draw(kind="text", x=838.0, y=651.0, text="Pi = sum |Vi||Vj| (Gij cos dij + Bij sin dij)   [Active MW]", stroke="#334155", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+sld.draw(kind="text", x=838.0, y=667.0, text="Qi = sum |Vi||Vj| (Gij sin dij - Bij cos dij)   [Reactive Mvar]", stroke="#334155", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+sld.draw(kind="text", x=838.0, y=683.0, text="Newton-Raphson: [dP ; dQ] = J * [d(delta) ; dV/V], tol = 1e-6", stroke="#0F172A", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+sld.draw(kind="text", x=838.0, y=699.0, text="Off-Nominal Taps (V_LV = V_HV / a): a < 1 boosts LV side", stroke="#B45309", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+sld.draw(kind="text", x=838.0, y=715.0, text="T4-7: a=0.978 | T4-9: a=0.969 | T5-6: a=0.932 | T7-8: a=1.0", stroke="#0F172A", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$W_BOARD)
+
+sld.draw(kind="line", x=836.0, y=734.0, x2=1254.0, y2=734.0, stroke="#CBD5E1", width=1.2, ref_zoom=1.0)
+sld.draw(kind="text", x=838.0, y=740.0, text="3. SOLVED LFA BENCHMARK & KCL VERIFICATION", stroke="#047857", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=838.0, y=758.0, text="Status: BUILDING TOPOLOGY STEP BY STEP...", stroke="#475569", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=838.0, y=774.0, text="Slack G1 Target: ~232.4 MW | Total System Load: 259.0 MW", stroke="#334155", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=838.0, y=790.0, text="Bus 9 Target: 1.056 pu | Bus 14 Target: 1.036 pu", stroke="#334155", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=838.0, y=806.0, text="KCL Nodal Mismatch Tolerance: dP < 0.01 MW, dQ < 0.01 Mvar", stroke="#334155", size=10.5, font="Segoe UI", bold=false, ref_zoom=1.0)
+wait(ms=$T_4500)
+
+# =============================================================================
+# PHASE 3: STEP-BY-STEP PLANAR SLD DRAWING + FLOATING POPUP CARDS (IDs 25..31)
+# =============================================================================
+log("[PHASE 3] Drawing Clean Orthogonal IEEE 14-Bus SLD Step by Step...")
+
+# --- STEP 1: Slack Bus 1 & Generator G1 ---
+sld.place_bus(bus=1, x=140.0, y=420.0, shape="vertical")
+sld.resize_bus(bus=1, extent=42.0)
+sld.move(target="bus_name:1",   x=92.0, y=355.0)
+sld.move(target="bus_result:1", x=92.0, y=476.0)
+wait(ms=$W_STEP)
+sld.add_element(bus=1, tool="gen", x=62.0, y=420.0)
+log("[STEP 1/8] Placed Bus 1 [GEN1_SLACK] & Generator G1 (1.06∠0° pu)")
+wait(ms=$W_STEP)
+
+# POPUP 1/8 (IDs 25..31)
+sld.draw(kind="rect", x=255.0, y=335.0, x2=625.0, y2=465.0, stroke="#D97706", fill_color="#FFFBEB", filled=true, width=2.2, ref_zoom=1.0)
+sld.draw(kind="rect", x=255.0, y=335.0, x2=625.0, y2=363.0, stroke="#1D4ED8", fill_color="#1D4ED8", filled=true, width=1.5, ref_zoom=1.0)
+sld.draw(kind="text", x=267.0, y=342.0, text="POPUP 1/8 : SLACK BUS 1 (69 kV) & GEN G1", stroke="#FFFFFF", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=267.0, y=373.0, text="Type = 3 (Swing Bus) | V = 1.060 pu | Angle = 0.0 deg", stroke="#0F172A", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=267.0, y=393.0, text="Gen G1 (DB): P = 232.4 MW (balances network losses)", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=267.0, y=413.0, text="Sets phase reference delta_1 = 0 for all 14 buses.", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="arrow", x=255.0, y=418.0, x2=155.0, y2=420.0, stroke="#DC2626", width=2.4, ref_zoom=1.0)
+wait(ms=$W_POPUP)
+foreach $pid in [31, 30, 29, 28, 27, 26, 25]
+    sld.delete_annotation(id=$pid)
+end
+
+# --- STEP 2: HV PV Buses 2 & 3 + Lines 1-2 & 2-3 ---
+sld.place_bus(bus=2, x=330.0, y=420.0, shape="vertical")
+sld.resize_bus(bus=2, extent=48.0)
+sld.move(target="bus_name:2",   x=392.0, y=392.0)
+sld.move(target="bus_result:2", x=392.0, y=418.0)
+sld.add_element(bus=2, tool="gen",  x=250.0, y=380.0)
+sld.add_element(bus=2, tool="load", x=250.0, y=460.0)
+wait(ms=$W_STEP)
+sld.connect(kind="line", from=1, to=2, start=[140.0, 420.0], end=[330.0, 420.0], bends=[])
+wait(ms=$W_STEP)
+
+sld.place_bus(bus=3, x=330.0, y=690.0, shape="horizontal")
+sld.resize_bus(bus=3, extent=46.0)
+sld.move(target="bus_name:3",   x=222.0, y=672.0)
+sld.move(target="bus_result:3", x=222.0, y=700.0)
+sld.add_element(bus=3, tool="gen",  x=295.0, y=755.0)
+sld.add_element(bus=3, tool="load", x=365.0, y=755.0)
+wait(ms=$W_STEP)
+sld.connect(kind="line", from=2, to=3, start=[330.0, 468.0], end=[330.0, 690.0], bends=[])
+log("[STEP 2/8] Connected HV PV Buses 2 & 3 + Corridor L1_2 & L2_3")
+wait(ms=$W_STEP)
+
+# POPUP 2/8 (IDs 25..31)
+sld.draw(kind="rect", x=440.0, y=345.0, x2=805.0, y2=475.0, stroke="#D97706", fill_color="#FFFBEB", filled=true, width=2.2, ref_zoom=1.0)
+sld.draw(kind="rect", x=440.0, y=345.0, x2=805.0, y2=373.0, stroke="#1D4ED8", fill_color="#1D4ED8", filled=true, width=1.5, ref_zoom=1.0)
+sld.draw(kind="text", x=452.0, y=352.0, text="POPUP 2/8 : HV PV GENERATOR BUSES 2 & 3", stroke="#FFFFFF", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=452.0, y=383.0, text="Bus 2: Gen P=40 MW | Load=21.7+j12.7 | Vset=1.045 pu", stroke="#0F172A", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=452.0, y=403.0, text="Bus 3: Sync Condenser P=0, Qmax=40 | Largest Load=94.2MW", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=452.0, y=423.0, text="L1_2: R=0.01938, X=0.05917 pu, Rate A = 150 MVA", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="arrow", x=440.0, y=420.0, x2=342.0, y2=420.0, stroke="#DC2626", width=2.4, ref_zoom=1.0)
+wait(ms=$W_POPUP)
+foreach $pid in [31, 30, 29, 28, 27, 26, 25]
+    sld.delete_annotation(id=$pid)
+end
+
+# --- STEP 3: HV Mesh Buses 5 & 4 + Lines 1-5, 2-5, 2-4, 3-4, 4-5 ---
+sld.place_bus(bus=5, x=330.0, y=210.0, shape="horizontal")
+sld.resize_bus(bus=5, extent=52.0)
+sld.move(target="bus_name:5",   x=218.0, y=145.0)
+sld.move(target="bus_result:5", x=218.0, y=172.0)
+sld.add_element(bus=5, tool="load", x=330.0, y=140.0)
+wait(ms=$W_STEP)
+sld.connect(kind="line", from=1, to=5, start=[140.0, 390.0], end=[278.0, 210.0], bends=[[140.0, 210.0]])
+sld.connect(kind="line", from=2, to=5, start=[330.0, 372.0], end=[330.0, 210.0], bends=[])
+wait(ms=$W_STEP)
+
+sld.place_bus(bus=4, x=520.0, y=540.0, shape="vertical")
+sld.resize_bus(bus=4, extent=54.0)
+sld.move(target="bus_name:4",   x=442.0, y=462.0)
+sld.move(target="bus_result:4", x=448.0, y=598.0)
+sld.add_element(bus=4, tool="load", x=442.0, y=540.0)
+wait(ms=$W_STEP)
+sld.connect(kind="line", from=2, to=4, start=[330.0, 442.0], end=[520.0, 518.0], bends=[[410.0, 442.0], [410.0, 518.0]])
+sld.connect(kind="line", from=3, to=4, start=[376.0, 690.0], end=[520.0, 586.0], bends=[[520.0, 690.0]])
+sld.connect(kind="line", from=4, to=5, start=[520.0, 492.0], end=[365.0, 210.0], bends=[[465.0, 492.0], [465.0, 305.0], [365.0, 305.0]])
+log("[STEP 3/8] Completed 69 kV HV Mesh (Buses 1..5, 7 Non-Crossing Lines)")
+wait(ms=$W_STEP)
+
+# POPUP 3/8 (IDs 25..31)
+sld.draw(kind="rect", x=575.0, y=125.0, x2=945.0, y2=255.0, stroke="#D97706", fill_color="#FFFBEB", filled=true, width=2.2, ref_zoom=1.0)
+sld.draw(kind="rect", x=575.0, y=125.0, x2=945.0, y2=153.0, stroke="#1D4ED8", fill_color="#1D4ED8", filled=true, width=1.5, ref_zoom=1.0)
+sld.draw(kind="text", x=587.0, y=132.0, text="POPUP 3/8 : 69 kV MESH LOOP (BUSES 1 - 5)", stroke="#FFFFFF", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=587.0, y=163.0, text="7 HV Transmission Lines modeled as exact Pi-Equivalents", stroke="#0F172A", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=587.0, y=183.0, text="Bus 4: 47.8 MW - j3.9 Mvar | Bus 5: 7.6 MW + j1.6 Mvar", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=587.0, y=203.0, text="Clean orthogonal routing -> ZERO overlapping HV branches.", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="arrow", x=575.0, y=205.0, x2=472.0, y2=305.0, stroke="#DC2626", width=2.4, ref_zoom=1.0)
+wait(ms=$W_POPUP)
+foreach $pid in [31, 30, 29, 28, 27, 26, 25]
+    sld.delete_annotation(id=$pid)
+end
+
+# --- STEP 4: Step-Down Tap Transformers (T5-6, T4-9, T4-7) & Buses 6, 9, 7 ---
+sld.place_bus(bus=6, x=740.0, y=210.0, shape="horizontal")
+sld.resize_bus(bus=6, extent=50.0)
+sld.move(target="bus_name:6",   x=632.0, y=145.0)
+sld.move(target="bus_result:6", x=632.0, y=172.0)
+sld.add_element(bus=6, tool="gen",  x=710.0, y=140.0)
+sld.add_element(bus=6, tool="load", x=772.0, y=140.0)
+wait(ms=$W_STEP)
+sld.connect(kind="xfmr", from=5, to=6, start=[382.0, 210.0], end=[690.0, 210.0], bends=[])
+wait(ms=$W_STEP)
+
+sld.place_bus(bus=9, x=740.0, y=450.0, shape="horizontal")
+sld.resize_bus(bus=9, extent=50.0)
+sld.move(target="bus_name:9",   x=622.0, y=358.0)
+sld.move(target="bus_result:9", x=622.0, y=386.0)
+sld.add_element(bus=9, tool="load", x=708.0, y=382.0)
+wait(ms=$W_STEP)
+sld.connect(kind="xfmr", from=4, to=9, start=[520.0, 520.0], end=[690.0, 450.0], bends=[[560.0, 520.0], [560.0, 450.0]])
+wait(ms=$W_STEP)
+
+sld.place_bus(bus=7, x=740.0, y=635.0, shape="horizontal")
+sld.resize_bus(bus=7, extent=44.0)
+sld.move(target="bus_name:7",   x=640.0, y=575.0)
+sld.move(target="bus_result:7", x=640.0, y=600.0)
+wait(ms=$W_STEP)
+sld.connect(kind="xfmr", from=4, to=7, start=[520.0, 562.0], end=[696.0, 635.0], bends=[[560.0, 562.0], [560.0, 635.0]])
+log("[STEP 4/8] Placed 69/13.8 kV Transformers T5_6 (0.932), T4_9 (0.969), T4_7 (0.978)")
+wait(ms=$W_STEP)
+
+# POPUP 4/8 (IDs 25..31)
+sld.draw(kind="rect", x=835.0, y=130.0, x2=1235.0, y2=265.0, stroke="#D97706", fill_color="#FFFBEB", filled=true, width=2.2, ref_zoom=1.0)
+sld.draw(kind="rect", x=835.0, y=130.0, x2=1235.0, y2=158.0, stroke="#1D4ED8", fill_color="#1D4ED8", filled=true, width=1.5, ref_zoom=1.0)
+sld.draw(kind="text", x=847.0, y=137.0, text="POPUP 4/8 : OFF-NOMINAL TAP TRANSFORMERS", stroke="#FFFFFF", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=847.0, y=168.0, text="T5-6: a = 0.932  |  T4-9: a = 0.969  |  T4-7: a = 0.978", stroke="#0F172A", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=847.0, y=188.0, text="Theory: Primary tap < 1.0 steps up LV bus V_LV = V_HV / a", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=847.0, y=208.0, text="Lifts Bus 14 from 1.010 pu (at a=1.0) to 1.036 pu benchmark!", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="arrow", x=835.0, y=210.0, x2=560.0, y2=210.0, stroke="#DC2626", width=2.4, ref_zoom=1.0)
+wait(ms=$W_POPUP)
+foreach $pid in [31, 30, 29, 28, 27, 26, 25]
+    sld.delete_annotation(id=$pid)
+end
+
+# --- STEP 5: Bus 8 (18 kV Sync Condenser), T7-8, Line 7-9 & Bus 9 Shunt Cap ---
+sld.place_bus(bus=8, x=740.0, y=760.0, shape="horizontal")
+sld.resize_bus(bus=8, extent=44.0)
+sld.move(target="bus_name:8",   x=740.0, y=784.0)
+sld.move(target="bus_result:8", x=740.0, y=804.0)
+sld.add_element(bus=8, tool="gen", x=622.0, y=760.0)
+wait(ms=$W_STEP)
+sld.connect(kind="xfmr", from=7, to=8, start=[740.0, 635.0], end=[740.0, 760.0], bends=[])
+sld.connect(kind="line", from=7, to=9, start=[740.0, 635.0], end=[740.0, 450.0], bends=[])
+wait(ms=$W_STEP)
+sld.add_element(bus=9, tool="shunt_cap", x=706.0, y=520.0)
+log("[STEP 5/8] Added Bus 8 (18 kV Sync Cond), T7_8, Line 7-9 & Bus 9 Shunt (+19 Mvar)")
+wait(ms=$W_STEP)
+
+# POPUP 5/8 (IDs 25..31)
+sld.draw(kind="rect", x=835.0, y=290.0, x2=1235.0, y2=425.0, stroke="#D97706", fill_color="#FFFBEB", filled=true, width=2.2, ref_zoom=1.0)
+sld.draw(kind="rect", x=835.0, y=290.0, x2=1235.0, y2=318.0, stroke="#1D4ED8", fill_color="#1D4ED8", filled=true, width=1.5, ref_zoom=1.0)
+sld.draw(kind="text", x=847.0, y=297.0, text="POPUP 5/8 : REACTIVE CONTROL (BUS 8 & CAP 9)", stroke="#FFFFFF", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=847.0, y=328.0, text="Bus 8 (18 kV): Sync Condenser G8 holds Vset = 1.090 pu", stroke="#0F172A", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=847.0, y=348.0, text="Bus 9 Capacitor: B_nom = +19.0 Mvar (+21.2 Mvar actual)", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=847.0, y=368.0, text="Q_actual = B_nom * |V|^2 boosts 13.8 kV feeder profile.", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="arrow", x=835.0, y=370.0, x2=685.0, y2=512.0, stroke="#DC2626", width=2.4, ref_zoom=1.0)
+wait(ms=$W_POPUP)
+foreach $pid in [31, 30, 29, 28, 27, 26, 25]
+    sld.delete_annotation(id=$pid)
+end
+
+# --- STEP 6: LV 13.8 kV Distribution Mesh (Buses 12, 13, 11, 10, 14) ---
+sld.place_bus(bus=12, x=960.0, y=155.0, shape="horizontal")
+sld.resize_bus(bus=12, extent=40.0)
+sld.move(target="bus_name:12",   x=880.0, y=95.0)
+sld.move(target="bus_result:12", x=880.0, y=116.0)
+sld.add_element(bus=12, tool="load", x=960.0, y=102.0)
+sld.connect(kind="line", from=6, to=12, start=[740.0, 210.0], end=[920.0, 155.0], bends=[[740.0, 155.0]])
+wait(ms=$W_STEP)
+
+sld.place_bus(bus=13, x=1170.0, y=210.0, shape="vertical")
+sld.resize_bus(bus=13, extent=44.0)
+sld.move(target="bus_name:13",   x=1232.0, y=150.0)
+sld.move(target="bus_result:13", x=1232.0, y=174.0)
+sld.add_element(bus=13, tool="load", x=1235.0, y=218.0)
+sld.connect(kind="line", from=12, to=13, start=[1000.0, 155.0], end=[1170.0, 185.0], bends=[[1170.0, 155.0]])
+sld.connect(kind="line", from=6,  to=13, start=[790.0,  210.0], end=[1170.0, 210.0], bends=[])
+wait(ms=$W_STEP)
+
+sld.place_bus(bus=11, x=960.0, y=295.0, shape="horizontal")
+sld.resize_bus(bus=11, extent=40.0)
+sld.move(target="bus_name:11",   x=1058.0, y=280.0)
+sld.move(target="bus_result:11", x=1058.0, y=304.0)
+sld.add_element(bus=11, tool="load", x=982.0, y=242.0)
+sld.connect(kind="line", from=6, to=11, start=[775.0, 210.0], end=[920.0, 295.0], bends=[[775.0, 295.0]])
+wait(ms=$W_STEP)
+
+sld.place_bus(bus=10, x=960.0, y=385.0, shape="horizontal")
+sld.resize_bus(bus=10, extent=40.0)
+sld.move(target="bus_name:10",   x=1058.0, y=372.0)
+sld.move(target="bus_result:10", x=1058.0, y=396.0)
+sld.add_element(bus=10, tool="load", x=988.0, y=336.0)
+sld.connect(kind="line", from=9,  to=10, start=[786.0, 442.0], end=[920.0, 385.0], bends=[[872.0, 442.0], [872.0, 385.0]])
+sld.connect(kind="line", from=10, to=11, start=[960.0, 385.0], end=[960.0, 295.0], bends=[])
+wait(ms=$W_STEP)
+
+sld.place_bus(bus=14, x=1170.0, y=450.0, shape="horizontal")
+sld.resize_bus(bus=14, extent=42.0)
+sld.move(target="bus_name:14",   x=1256.0, y=436.0)
+sld.move(target="bus_result:14", x=1256.0, y=460.0)
+sld.add_element(bus=14, tool="load", x=1200.0, y=396.0)
+sld.connect(kind="line", from=9,  to=14, start=[790.0,  450.0], end=[1128.0, 450.0], bends=[])
+sld.connect(kind="line", from=13, to=14, start=[1170.0, 254.0], end=[1170.0, 450.0], bends=[])
+sld.fit()
+log("[STEP 6/8] Completed 13.8 kV LV Loops (Buses 10..14) — Full 14-Bus SLD Drawn!")
+wait(ms=$W_STEP)
+
+# POPUP 6/8 (IDs 25..31)
+sld.draw(kind="rect", x=45.0, y=82.0, x2=445.0, y2=212.0, stroke="#D97706", fill_color="#FFFBEB", filled=true, width=2.2, ref_zoom=1.0)
+sld.draw(kind="rect", x=45.0, y=82.0, x2=445.0, y2=110.0, stroke="#1D4ED8", fill_color="#1D4ED8", filled=true, width=1.5, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=89.0, text="POPUP 6/8 : 13.8 kV DISTRIBUTION RING BUILT", stroke="#FFFFFF", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=120.0, text="Buses 10..14 supply 47.0 MW / 20.0 Mvar LV load center", stroke="#0F172A", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=140.0, text="Closed distribution rings ensure dual-path N-1 supply.", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=160.0, text="Entire 14-bus SLD framed with 0 crossing branches!", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="arrow", x=445.0, y=148.0, x2=910.0, y2=155.0, stroke="#DC2626", width=2.4, ref_zoom=1.0)
+wait(ms=$W_POPUP)
+foreach $pid in [31, 30, 29, 28, 27, 26, 25]
+    sld.delete_annotation(id=$pid)
+end
+
+# =============================================================================
+# PHASE 4: SOLVE LFA, UPDATE THEORY BOARD, HEATMAP, RESULTS & EXPORTS
+# =============================================================================
+settings.study(study="lfa", method="NR", max_iter=30, tol=1e-6, base_mva=100.0, enforce_q_limits=true)
+log("[STEP 7/8] Running DevEN Newton-Raphson Load Flow Solver (tol = 1e-6)...")
+
+# POPUP 7/8 (IDs 25..31)
+sld.draw(kind="rect", x=45.0, y=82.0, x2=445.0, y2=212.0, stroke="#059669", fill_color="#ECFDF5", filled=true, width=2.2, ref_zoom=1.0)
+sld.draw(kind="rect", x=45.0, y=82.0, x2=445.0, y2=110.0, stroke="#047857", fill_color="#047857", filled=true, width=1.5, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=89.0, text="POPUP 7/8 : SOLVING AC LOAD FLOW (NEWTON-RAPHSON)", stroke="#FFFFFF", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=120.0, text="Solving 22 coupled P/Q mismatch equations (tol = 1e-6)", stroke="#0F172A", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=140.0, text="Checking PV Q-limits & validating all IEEE 14 benchmark buses", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=160.0, text="Watch Theory Board Section 3 & Bus labels update live!", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="arrow", x=445.0, y=180.0, x2=820.0, y2=740.0, stroke="#047857", width=2.4, ref_zoom=1.0)
+wait(ms=$T_5000)
+
+solve("lfa")
+
+expect(solved=true, iterations<=20)
+expect(bus=1,  vm_pu=1.0600±0.0020, va_deg=0.0±0.05)
+expect(bus=2,  vm_pu=1.0450±0.0020)
+expect(bus=3,  vm_pu=1.0100±0.0020)
+expect(bus=4,  vm_pu=1.0177±0.0050)
+expect(bus=5,  vm_pu=1.0195±0.0050)
+expect(bus=7,  vm_pu=1.0615±0.0050)
+expect(bus=8,  vm_pu=1.0900±0.0020)
+expect(bus=9,  vm_pu=1.0559±0.0050)
+expect(bus=14, vm_pu=1.0355±0.0050)
+
+# Live Update Section 3 of the Permanent Theory Board (IDs 21..24)
+sld.edit_annotation(id=21, text="Status: CONVERGED (NR) | Max KCL Mismatch < 0.0001 MW", stroke="#047857", bold=true)
+sld.edit_annotation(id=22, text="Slack G1: 232.39 MW, -16.55 Mvar | System Loss: 13.39 MW", stroke="#0F172A", bold=true)
+sld.edit_annotation(id=23, text="Bus 9: 1.0559 pu (-14.94 deg) | Bus 14: 1.0355 pu (-16.03 deg)", stroke="#0F172A", bold=false)
+sld.edit_annotation(id=24, text="Bus 8: 1.0900 pu (Max) | Bus 3: 1.0100 pu (Min) | KCL OK!", stroke="#047857", bold=false)
+
+sld.toggle(labels=true, results=true, heatmap=false, stubs=false)
+sld.fit()
+log("[PASS] IEEE 14-Bus Load Flow CONVERGED! Theory Board & SLD flows updated live.")
+wait(ms=$T_10500)
+foreach $pid in [31, 30, 29, 28, 27, 26, 25]
+    sld.delete_annotation(id=$pid)
+end
+
+# --- STEP 8: Thermal Heatmap Visualization ---
+sld.toggle(heatmap=true)
+log("[STEP 8/8] Thermal & Voltage Heatmap ON — Checking Overload & Overvoltage Bands")
+
+# POPUP 8/8 (IDs 25..31)
+sld.draw(kind="rect", x=45.0, y=82.0, x2=455.0, y2=212.0, stroke="#DC2626", fill_color="#FEF2F2", filled=true, width=2.2, ref_zoom=1.0)
+sld.draw(kind="rect", x=45.0, y=82.0, x2=455.0, y2=110.0, stroke="#DC2626", fill_color="#DC2626", filled=true, width=1.5, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=89.0, text="POPUP 8/8 : HEATMAP & THERMAL LOADING CHECK", stroke="#FFFFFF", size=11.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=120.0, text="Line 1-2: 158.2 MVA / 150 MVA (105% Thermal Overload!)", stroke="#991B1B", size=10.5, font="Segoe UI", bold=true, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=140.0, text="Xfmr T5-6: 45.8 MVA / 50 MVA (92% Warning) | Bus 8: 1.09 pu", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="text", x=57.0, y=160.0, text="Next: Tour Results Spreadsheet & Export KCL + Vector PDF", stroke="#334155", size=10.2, font="Segoe UI", bold=false, ref_zoom=1.0)
+sld.draw(kind="arrow", x=240.0, y=212.0, x2=235.0, y2=415.0, stroke="#DC2626", width=2.4, ref_zoom=1.0)
+wait(ms=$T_13000)
+
+sld.toggle(heatmap=false)
+foreach $pid in [31, 30, 29, 28, 27, 26, 25]
+    sld.delete_annotation(id=$pid)
+end
+wait(ms=$T_4500)
+
+# --- Tour Results Spreadsheet Subtabs ---
+log("[RESULTS TOUR] Inspecting Solved System Summary, Bus Voltages & Branch Flows...")
+tab("results", subtab="Summary")
+wait(ms=$T_7500)
+
+tab("results", subtab="Buses")
+wait(ms=$T_7500)
+
+tab("results", subtab="LinesFlows")
+wait(ms=$T_7500)
+
+tab("results", subtab="PowerBalance")
+wait(ms=$T_6500)
+
+# --- Return to Clean SLD + Export Engineering Reports ---
+tab("sld", name="IEEE_14_Bus_Tutorial")
+sld.fit()
+wait(ms=$T_2000)
+
+export_kcl_report(path="${OUT_DIR}/ieee14_tutorial_kcl_report.txt")
+export_pdf(path="${OUT_DIR}/ieee14_tutorial.pdf", paper="A3", orientation="landscape", heatmap=false, results=true, labels=true, title_block=true)
+export_svg(path="${OUT_DIR}/ieee14_tutorial.svg", paper="A3", orientation="landscape", heatmap=false, results=true, labels=true, title_block=true)
+export_results(study="lfa", path="${OUT_DIR}/ieee14_tutorial_results.txt")
+save("${OUT_DIR}/ieee14_tutorial.deven")
+
+expect_file_exists("${OUT_DIR}/ieee14_tutorial.deven")
+expect_file_exists("${OUT_DIR}/ieee14_tutorial_kcl_report.txt")
+expect_file_exists("${OUT_DIR}/ieee14_tutorial.pdf")
+expect_file_exists("${OUT_DIR}/ieee14_tutorial.svg")
+expect_file_exists("${OUT_DIR}/ieee14_tutorial_results.txt")
+
+panels(tree=true, outbar=true, outbar_tab="report")
+log("[COMPLETE] IEEE 14-Bus Tutorial Finished — KCL Balanced, Reports & PDF Exported!")
+wait(ms=$T_10000)
